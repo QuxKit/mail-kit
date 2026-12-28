@@ -80,6 +80,13 @@ All notable changes to `@quxkit/mail-kit` are recorded here. The format is
   `createDecipheriv`.
 
 ### Security
+- `parseAddress` no longer takes time that grows with the cube of the length
+  on a string of many spaces (about 11 seconds for 4,000 in 0.1.0 to 0.1.2);
+  the `Name <addr>` forms are now split in one pass, with the same results.
+  Fixed in 0.1.3.
+  `send` reached it through `from`, `to`, `cc`, `bcc` and `replyTo`, and
+  `messages.search` through `to`. Reported by F1Security Team HLML
+  (@HLMLSAMDO).
 - Webhook endpoint URLs are resolved and refused when they point at loopback,
   RFC 1918, link-local (169.254.169.254), shared address space, 0.0.0.0/8,
   multicast/reserved, or their IPv6 equivalents (ULA, link-local, site-local,

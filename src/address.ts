@@ -32,17 +32,38 @@ export function normaliseDomain(input: string): string | null {
   return ascii;
 }
 
-/** `Name <addr>` / `"Name" <addr>` / `<addr>` as one string. */
-const NAME_ADDR = /^\s*(?:"([^"]*)"|([^<]*?))\s*<([^<>]+)>\s*$/;
+/** Splits `Name <addr>` / `"Name" <addr>` / `<addr>`; null when the string is
+ *  not in that form (it is then taken as a bare address).
+ *
+ *  Plain string operations, each one pass over the input. This was a regular
+ *  expression whose neighbouring parts could all match the same run of
+ *  spaces, which made a long blank string take cubic time. */
+export function splitNameAddr(input: string): { name: string; addr: string } | null {
+  const s = input.trim();
+  if (!s.endsWith('>')) return null;
+  // Neither the address nor a bare name may hold `<`, so the address opens at
+  // the last one.
+  const open = s.lastIndexOf('<');
+  if (open === -1) return null;
+  const addr = s.slice(open + 1, -1);
+  if (!addr || addr.includes('>')) return null;
+  const before = s.slice(0, open).trimEnd();
+  if (before.length >= 2 && before.startsWith('"') && before.endsWith('"')) {
+    const quoted = before.slice(1, -1);
+    if (!quoted.includes('"')) return { name: quoted, addr };
+  }
+  if (before.includes('<')) return null;
+  return { name: before, addr };
+}
 
 export function parseAddress(input: Address): ParsedAddress {
   let raw = typeof input === 'string' ? input : input.email;
   let name = typeof input === 'string' ? null : input.name?.trim() || null;
   if (typeof input === 'string') {
-    const m = NAME_ADDR.exec(input);
-    if (m) {
-      raw = m[3] ?? '';
-      name = (m[1] ?? m[2] ?? '').trim() || null;
+    const parts = splitNameAddr(input);
+    if (parts) {
+      raw = parts.addr;
+      name = parts.name.trim() || null;
     }
   }
   const email = (raw ?? '').trim();
